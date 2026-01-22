@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Muhammad Paisal Abdullah Photobooth</title>
+
+    <style>
+      /* ================== AESTHETIC PASTEL BACKGROUND ================== */
+      body {
+        background: linear-gradient(120deg, #fde2e4, #fadadd, #e2d7ff, #fff1cc);
+        background-size: 300% 300%;
+        animation: pastelFlow 14s ease-in-out infinite;
+        color: #4a2c2c;
+        font-family: "Georgia", serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        overflow-x: hidden;
+      }
+
+      @keyframes pastelFlow {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      /* Grain lembut */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.35' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23grain)' opacity='0.04'/%3E%3C/svg%3E");
+        pointer-events: none;
+        animation: grainSoft 8s ease-in-out infinite;
+        z-index: 0;
+      }
+
+      @keyframes grainSoft {
+        0% {
+          transform: translate(0, 0);
+        }
+        50% {
+          transform: translate(-1px, 1px);
+        }
+        100% {
+          transform: translate(0, 0);
+        }
+      }
+
+      body > * {
+        position: relative;
+        z-index: 2;
+      }
+
+      /* ================== UI ================== */
+      h1 {
+        font-weight: bold;
+        font-size: 2rem;
+        margin-bottom: 10px;
+        user-select: none;
+      }
+
+      #camera-preview {
+        border: 4px solid #ffffff;
+        border-radius: 15px;
+        width: 320px;
+        height: 240px;
+        background: black;
+        object-fit: cover;
+        box-shadow: 0 0 30px rgba(255, 200, 200, 0.7);
+      }
+
+      .controls {
+        margin-top: 15px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      button,
+      input[type="number"] {
+        padding: 8px 15px;
+        border-radius: 8px;
+        border: none;
+        background-color: #f6b1b1;
+        color: #4a2c2c;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+      }
+
+      button.active,
+      button:hover {
+        background-color: #f29ca3;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 15px rgba(255, 120, 120, 0.4);
+      }
+
+      .timer-group input {
+        width: 50px;
+        text-align: center;
+      }
+
+      .countdown {
+        font-size: 3rem;
+        font-weight: bold;
+        position: absolute;
+        top: 30%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: rgba(255, 255, 255, 0.6);
+        color: #4a2c2c;
+        padding: 10px 20px;
+        border-radius: 12px;
+        display: none;
+      }
+
+      #result-photos {
+        margin-top: 20px;
+        display: grid;
+        gap: 10px;
+      }
+
+      #result-photos.three {
+        grid-template-columns: 320px;
+      }
+      #result-photos.four {
+        grid-template-columns: repeat(2, 320px);
+      }
+      #result-photos.six {
+        grid-template-columns: repeat(2, 320px);
+      }
+
+      .result-photo {
+        width: 320px;
+        height: 240px;
+        border-radius: 15px;
+        object-fit: cover;
+        border: 5px solid #fff;
+        box-shadow: 0 0 20px rgba(255, 180, 180, 0.5);
+      }
+
+      footer {
+        margin-top: 40px;
+        font-size: 0.9rem;
+        color: #8a6a6a;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🌸 Muhammad Paisal Abdullah Photobooth 🌸</h1>
+
+    <video id="camera-preview" autoplay muted playsinline></video>
+    <div class="countdown" id="countdown">3</div>
+
+    <div class="controls">
+      <div>
+        <button data-count="3">3 Foto</button>
+        <button data-count="4" class="active">4 Foto</button>
+        <button data-count="6">6 Foto</button>
+      </div>
+
+      <div>
+        <button data-filter="none" class="active">Normal</button>
+        <button data-filter="sepia(40%)">Pastel Warm</button>
+        <button data-filter="brightness(110%) saturate(120%)">Soft Glow</button>
+        <button data-filter="grayscale(100%)">B&W</button>
+      </div>
+
+      <div class="timer-group">
+        <input type="number" id="timerInput" min="0" max="10" value="3" /> detik
+      </div>
+
+      <button id="takePhotoBtn" style="width: 100%">📸 Ambil Foto</button>
+    </div>
+
+    <div id="result-photos" class="four"></div>
+
+    <footer>Created with 🌸 pastel vibes</footer>
+
+    <script>
+      const video = document.getElementById("camera-preview");
+      const countdown = document.getElementById("countdown");
+      const takeBtn = document.getElementById("takePhotoBtn");
+      const timerInput = document.getElementById("timerInput");
+      const result = document.getElementById("result-photos");
+
+      let photoCount = 4;
+      let filter = "none";
+
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: "user" } })
+        .then((stream) => (video.srcObject = stream));
+
+      document.querySelectorAll("[data-count]").forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll("[data-count]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          photoCount = +btn.dataset.count;
+          result.className =
+            btn.dataset.count == 3
+              ? "three"
+              : btn.dataset.count == 6
+                ? "six"
+                : "four";
+          result.innerHTML = "";
+        };
+      });
+
+      document.querySelectorAll("[data-filter]").forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll("[data-filter]")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          filter = btn.dataset.filter;
+          video.style.filter = filter;
+        };
+      });
+
+      async function takePhoto() {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext("2d");
+        ctx.filter = filter;
+        ctx.drawImage(video, 0, 0);
+        return canvas.toDataURL();
+      }
+
+      async function start() {
+        result.innerHTML = "";
+        takeBtn.disabled = true;
+        for (let i = 0; i < photoCount; i++) {
+          for (let t = timerInput.value; t > 0; t--) {
+            countdown.textContent = t;
+            countdown.style.display = "block";
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+          countdown.style.display = "none";
+          const img = document.createElement("img");
+          img.src = await takePhoto();
+          img.className = "result-photo";
+          img.style.filter = filter;
+          result.appendChild(img);
+        }
+        takeBtn.disabled = false;
+      }
+
+      takeBtn.onclick = start;
+    </script>
+  </body>
+</html>
